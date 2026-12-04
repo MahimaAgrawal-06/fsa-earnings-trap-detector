@@ -211,6 +211,17 @@ def bar_h(labels, values, colors, h=230, rng=(0, 100)):
     return fig_style(fig, h)
 
 
+def gap_color(v):
+    """Green (low gap) to red (high gap) cell shading without matplotlib."""
+    if v is None or (isinstance(v, float) and np.isnan(v)):
+        return ""
+    t = max(0.0, min(1.0, (float(v) + 50) / 100))
+    g, y, r = (191, 229, 223), (246, 240, 200), (240, 180, 172)
+    a, b, u = (g, y, t * 2) if t < 0.5 else (y, r, (t - 0.5) * 2)
+    c = tuple(int(a[i] + (b[i] - a[i]) * u) for i in range(3))
+    return f"background-color: rgb({c[0]},{c[1]},{c[2]}); color: {INK}"
+
+
 def score_color(v):
     return GREY if v is None else TEAL if v >= 70 else AMBER if v >= 50 else RED
 
@@ -506,7 +517,7 @@ with tabs[4]:
     show = show.sort_values("Gap")
     st.dataframe(show.style.format({"Integrity": "{:.0f}", "Valuation stretch": "{:.0f}", "Gap": "{:+.0f}", "P/E": "{:.1f}", "PEG": "{:.2f}", "P/OCF": "{:.1f}",
                                     "Beneish M": "{:.2f}", "F-Score": "{:.1f}", "CFO/EBITDA": "{:.0%}"}, na_rep="n/a")
-                 .background_gradient(subset=["Gap"], cmap="RdYlGn_r"), hide_index=True, width="stretch")
+                 .map(gap_color, subset=["Gap"]), hide_index=True, width="stretch")
     st.caption("Sorted by price-vs-integrity gap: the most attractive (price well below quality) at the top, the most stretched at the bottom.")
     an = AI.anomalies_for(sel, peers, {k: v for k, v in IND_LABELS.items()})
     st.markdown("**Peer anomaly detection** (robust z-score against the peer median; |z| >= 2 flagged)")
