@@ -73,7 +73,15 @@ st.markdown(CSS, unsafe_allow_html=True)
 @st.cache_resource(show_spinner="Reading the Screener files...")
 def load_universe() -> dict:
     out = {}
-    for f in sorted(glob.glob(os.path.join(BASE, "data", "raw", "*.xlsx"))):
+    # Screener exports may sit in data/raw (intended) or directly in the repository root (if folders were flattened on upload)
+    paths, seen = [], set()
+    for p in glob.glob(os.path.join(BASE, "data", "raw", "*.xlsx")) + glob.glob(os.path.join(BASE, "*.xlsx")):
+        nm = os.path.basename(p)
+        if nm.upper().startswith("FSAFA") or nm in seen:
+            continue
+        seen.add(nm)
+        paths.append(p)
+    for f in sorted(paths):
         try:
             d = load_screener(f)
             a, log = to_canonical(d["annual"])
@@ -231,7 +239,7 @@ IND_LABELS = {"sloan": "Sloan accrual ratio", "bsacc": "Balance-sheet accrual ra
 # --------------------------------------------------------------------------------------------- main
 universe = load_universe()
 if not universe:
-    st.error("No company files found in data/raw. Upload the Screener .xlsx exports to that folder in the repository.")
+    st.error("No company files found. Upload the ten Screener .xlsx exports to the repository (root or data/raw).")
     st.stop()
 
 with st.sidebar:
