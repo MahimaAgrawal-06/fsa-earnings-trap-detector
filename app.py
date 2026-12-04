@@ -245,23 +245,33 @@ if not universe:
 with st.sidebar:
     st.markdown("### Earnings Trap Detector")
     st.caption("Decision support for an equity research analyst: buy, hold, avoid or investigate.")
-    keys = list(universe)
-    sel = st.selectbox("Company", keys, format_func=lambda k: universe[k]["name"].title().replace(" Ltd", ""))
+    sel_box = st.container()          # the company dropdown is drawn here, after any upload has been processed
     use_live = st.toggle("Live prices (Yahoo Finance)", value=True, help="Re-prices market cap, P/E, P/OCF, PEG and Altman X4. Fundamentals come from the Screener files.")
     if st.button("Refresh prices now"):
         live_quotes.clear()
-    up = st.file_uploader("Add a company (Screener Excel export)", type=["xlsx"])
+    st.markdown("**Add another company**")
+    up = st.file_uploader("Screener Excel export (.xlsx)", type=["xlsx"], help="Use 'Export to Excel' on the company's Screener page. Meant for non-financial companies; not for banks or NBFCs.")
+    tk_in = st.text_input("Yahoo Finance ticker for that company (for the live price)", placeholder="e.g. LTIM.NS", help="Optional. Without it the price saved in the file is used.")
+    uploaded_key = None
     if up is not None:
         try:
             d = load_screener(up)
             a, log = to_canonical(d["annual"])
-            cd = E.make_company(d["name"], d["meta"], a, d["quarterly"])
-            cd["ticker"] = yahoo_for(d["name"])
-            cd["nil_blanks"] = len(log)
-            universe = {**universe, "uploaded_" + d["name"][:12]: cd}
-            st.success(f"Added {d['name'].title()}. Select it above.")
+            cd_new = E.make_company(d["name"], d["meta"], a, d["quarterly"])
+            tk = tk_in.strip().upper().replace(" ", "")
+            if tk and "." not in tk:
+                tk += ".NS"
+            cd_new["ticker"] = tk or yahoo_for(d["name"])
+            cd_new["nil_blanks"] = len(log)
+            uploaded_key = "uploaded_" + d["name"][:14].strip()
+            universe = {**universe, uploaded_key: cd_new}
+            st.success(f"Added {d['name'].title()}. It is selected above and included in the peer comparison for this session.")
         except Exception as e:
             st.error(f"Could not read that file: {e}")
+    with sel_box:
+        keys = list(universe)
+        sel = st.selectbox("Company", keys, index=keys.index(uploaded_key) if uploaded_key in keys else 0,
+                           format_func=lambda k: universe[k]["name"].title().replace(" Ltd", ""))
     st.divider()
     api_key = ""
     try:
