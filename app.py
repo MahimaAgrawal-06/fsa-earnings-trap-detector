@@ -28,6 +28,11 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 YAHOO = {"coforge": "COFORGE.NS", "hcl": "HCLTECH.NS", "infosys": "INFY.NS", "mphasis": "MPHASIS.NS",
          "oracle": "OFSS.NS", "persistent": "PERSISTENT.NS", "tata consultancy": "TCS.NS", "tcs": "TCS.NS",
          "tech mahindra": "TECHM.NS", "wipro": "WIPRO.NS", "zensar": "ZENSARTECH.NS"}
+SHORT = {"Tech_Mahindra": "Tech Mahindra", "Oracle_Fin_Serv": "Oracle FSS", "HCL_Technologies": "HCL Tech",
+         "Persistent_Systems": "Persistent", "Zensar_Tech": "Zensar"}
+LABEL_POS = {"Persistent_Systems": "middle left", "Coforge": "top center", "Tech_Mahindra": "middle right", "Mphasis": "top center",
+             "Oracle_Fin_Serv": "top center", "HCL_Technologies": "middle right", "Wipro": "middle left", "TCS": "bottom right",
+             "Infosys": "middle right", "Zensar_Tech": "middle right"}
 INK, MUTED, LINE = "#172033", "#5B6577", "#DDE2EA"
 TEAL, BLUE, AMBER, RED, GREY = "#0E8A7D", "#3B5BDB", "#C98200", "#C03A2B", "#6B7585"
 ZONE_COL = {"good": TEAL, "watch": AMBER, "bad": RED, "na": GREY, "info": GREY}
@@ -38,10 +43,10 @@ CSS = f"""
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
 html, body, [class*="css"], .stMarkdown, button, input {{ font-family: 'IBM Plex Sans', system-ui, sans-serif; color:{INK}; }}
 .stApp {{ background:#F2F4F8; }}
-.block-container {{ padding-top: 1.1rem; max-width: 1400px; }}
+.block-container {{ padding-top: 4.2rem; max-width: 1400px; }}
 section[data-testid="stSidebar"] {{ background:#FFFFFF; border-right:1px solid {LINE}; }}
 .card {{ background:#fff; border:1px solid {LINE}; border-radius:10px; padding:16px 18px; }}
-.hdr {{ display:flex; flex-wrap:wrap; gap:26px; align-items:flex-end; }}
+.hdr {{ display:flex; flex-wrap:wrap; gap:18px 30px; align-items:flex-end; }}
 .hdr .name {{ font-size:1.55rem; font-weight:700; letter-spacing:-0.01em; line-height:1.1; }}
 .hdr .sub {{ color:{MUTED}; font-size:.83rem; margin-top:3px; }}
 .hdr .kv .k {{ color:{MUTED}; font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; }}
@@ -194,7 +199,7 @@ def quadrant(peers: pd.DataFrame, selected: str, h=420):
     for _, r in d.iterrows():
         sel = r["Key"] == selected
         fig.add_trace(go.Scatter(
-            x=[r["Integrity"]], y=[r["Stretch"]], mode="markers+text", text=[r["Short"]], textposition="top center",
+            x=[r["Integrity"]], y=[r["Stretch"]], mode="markers+text", text=[r["Short"]], textposition=LABEL_POS.get(r["Key"], "top center"),
             marker=dict(size=19 if sel else 11, color=E.VERDICTS[r["VerdictKey"]][2], line=dict(color=INK if sel else "#fff", width=2.5 if sel else 1)),
             hovertemplate=f"<b>{esc(r['Company'])}</b><br>Integrity {r['Integrity']:.0f}<br>Valuation stretch {r['Stretch']:.0f}<extra></extra>",
             showlegend=False, textfont=dict(size=11, color=INK, family="IBM Plex Sans")))
@@ -234,7 +239,7 @@ def build_peers(cos: dict) -> pd.DataFrame:
         if not r.get("ok"):
             continue
         I = r["indicators"]
-        rows.append(dict(Key=k, Company=cd["name"].title().replace(" Ltd", ""), Short=k.split("_")[0][:10],
+        rows.append(dict(Key=k, Company=cd["name"].title().replace(" Ltd", ""), Short=SHORT.get(k, k.split("_")[0][:12]),
                          VerdictKey=r["verdict"], Verdict=E.VERDICTS[r["verdict"]][0], Integrity=r["integrity"],
                          Stretch=r["stretch"], Gap=r["gap"], Confidence=r["confidence"],
                          **{x: I[x]["value"] for x in E.ALL_KEYS if x in I}))
